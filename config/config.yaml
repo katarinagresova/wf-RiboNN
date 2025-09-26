@@ -1,0 +1,8 @@
+MODELS_DIR: "models/"
+DATA_DIR: "data/"
+RESULTS_DIR: "results/"
+SAMPLES: ['sample1', 'sample2']
+BATCH_SIZE: 32
+NUM_WORKERS: 2
+TOP_K_MODELS: 5
+

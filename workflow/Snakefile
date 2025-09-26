@@ -1,0 +1,51 @@
+import sys
+
+# Load config
+if "--configfile" in sys.argv:
+    i = sys.argv.index("--configfile")
+    config_path = sys.argv[i + 1]
+    configfile: config_path
+else:
+    config_path = "config/config.yaml"
+    configfile: config_path
+
+MODELS_DIR = config["MODELS_DIR"]
+DATA_DIR = config["DATA_DIR"]
+RESULTS_DIR = config["RESULTS_DIR"]
+SAMPLES = config["SAMPLES"]
+
+rule all:
+    input: 
+        expand(os.path.join(RESULTS_DIR, "{sample}_predictions.tsv"), sample=SAMPLES)
+
+rule get_predictions:
+    input:
+        models_dir=directory(MODELS_DIR),
+        input_file=os.path.join(DATA_DIR, "{sample}.txt")
+    output:
+        os.path.join(RESULTS_DIR, "{sample}_predictions.tsv")
+    params:
+        batch_size=config.get("BATCH_SIZE", 32),
+        num_workers=config.get("NUM_WORKERS", 2),
+        top_k_models=config.get("TOP_K_MODELS", 5)
+    conda:
+        "envs/RiboNN.yaml"
+    shell:
+        """
+        RiboNN-predict --input_file {input.input_file} --output_file {output} --models_dir {input.models_dir} --batch_size {params.batch_size} --num_workers {params.num_workers} --top_k_models {params.top_k_models}
+        """
+
+rule download_models:
+    output:
+        directory(MODELS_DIR)
+    params:
+        url="https://zenodo.org/records/15375573/files/weights.zip?",
+        out="weights.zip",
+    shell:
+        """
+        wget {params.url} -O {params.out}
+        unzip {params.out} -d {output}
+        mv {output}/weights/* {output}/
+        rmdir {output}/weights
+        rm {params.out}
+        """
